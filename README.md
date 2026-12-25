@@ -44,7 +44,7 @@ use PinkCrab\Perique_Settings_Page\Registration\Settings_Page_Module;
 ### Depends on
 
 * [PinkCrab Perique Framework](https://github.com/Pink-Crab/Perique-Framework) `2.1.*`
-* [PinkCrab Perique Admin Menu](https://github.com/Pink-Crab/Perique-Admin-Menu) `2.1.*`
+* [PinkCrab Perique Admin Menu](https://github.com/Pink-Crab/Perique_Admin_Menu) `2.1.*`
 * [PinkCrab Form Components](https://github.com/Pink-Crab/Perique-Form-Components) `2.1.*`
 
 ****
