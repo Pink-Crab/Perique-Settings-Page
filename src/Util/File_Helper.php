@@ -33,13 +33,35 @@ class File_Helper {
 	 * @return string|null
 	 */
 	public static function get_file_url( string $file ): ?string {
-		$url = str_replace(
-			wp_normalize_path( untrailingslashit( ABSPATH ) ),
-			site_url(),
-			wp_normalize_path( $file )
-		);
+		// Most specific first. constant() as PHPStan cannot see WPMU_PLUGIN_URL.
+		$directories                    = array();
+		$directories[ WPMU_PLUGIN_DIR ] = (string) \constant( 'WPMU_PLUGIN_URL' );
+		$directories[ WP_PLUGIN_DIR ]   = plugins_url();
+		$directories[ WP_CONTENT_DIR ]  = content_url();
+		$directories[ ABSPATH ]         = site_url();
 
-		return esc_url_raw( $url );
+		return esc_url_raw( self::map_path_to_url( $file, $directories ) );
+	}
+
+	/**
+	 * Maps a path to a URL using the first directory that contains it.
+	 *
+	 * @param string               $file
+	 * @param array<string,string> $directories Directory path => URL, most specific first.
+	 * @return string The normalised path if no directory matches.
+	 */
+	public static function map_path_to_url( string $file, array $directories ): string {
+		$file = wp_normalize_path( $file );
+
+		foreach ( $directories as $directory => $url ) {
+			$directory = untrailingslashit( wp_normalize_path( $directory ) );
+
+			if ( $file === $directory || 0 === strpos( $file, $directory . '/' ) ) {
+				return untrailingslashit( $url ) . substr( $file, strlen( $directory ) );
+			}
+		}
+
+		return $file;
 	}
 
 	/**

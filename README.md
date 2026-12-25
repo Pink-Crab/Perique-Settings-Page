@@ -2,15 +2,15 @@
 
 Build admin settings pages for the Perique Framework with a fluent PHP API. Define fields, layouts, themes and validation in pure PHP; the library handles persistence, sanitisation and rendering via Form Components.
 
-<img src="PLACEHOLDER_LOGO_URL" alt="Perique Settings Page" />
+<img src="docs/perique-settings-page.png" alt="Perique Settings Page" />
 
-[![Latest Stable Version](http://poser.pugx.org/pinkcrab/perique-settings-page/v)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![Total Downloads](http://poser.pugx.org/pinkcrab/perique-settings-page/downloads)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![Latest Unstable Version](http://poser.pugx.org/pinkcrab/perique-settings-page/v/unstable)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![License](http://poser.pugx.org/pinkcrab/perique-settings-page/license)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![PHP Version Require](http://poser.pugx.org/pinkcrab/perique-settings-page/require/php)](https://packagist.org/packages/pinkcrab/perique-settings-page)
+[![Latest Stable Version](https://poser.pugx.org/pinkcrab/perique-settings-page/v)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![Total Downloads](https://poser.pugx.org/pinkcrab/perique-settings-page/downloads)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![Latest Unstable Version](https://poser.pugx.org/pinkcrab/perique-settings-page/v/unstable)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![License](https://poser.pugx.org/pinkcrab/perique-settings-page/license)](https://packagist.org/packages/pinkcrab/perique-settings-page) [![PHP Version Require](https://poser.pugx.org/pinkcrab/perique-settings-page/require/php)](https://packagist.org/packages/pinkcrab/perique-settings-page)
 ![GitHub contributors](https://img.shields.io/github/contributors/Pink-Crab/Perique-Settings-Page?label=Contributors)
 ![GitHub issues](https://img.shields.io/github/issues-raw/Pink-Crab/Perique-Settings-Page)
-[![WordPress 6.6 Test Suite [PHP8.0-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_6.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_6.yaml)
-[![WordPress 6.7 Test Suite [PHP8.0-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_7.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_7.yaml)
-[![WordPress 6.8 Test Suite [PHP8.0-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_8.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_8.yaml)
-[![WordPress 6.9 Test Suite [PHP8.0-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_9.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_9.yaml)
+[![WordPress 6.9 Test Suite [PHP8.2-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_9.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_6_9.yaml)
+[![WordPress 7.0 Test Suite [PHP8.2-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_7_0.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_7_0.yaml)
+[![WordPress 7.1 Test Suite [PHP8.2-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_7_1.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_7_1.yaml)
+[![WordPress 7.2 Test Suite [PHP8.2-8.4]](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_7_2.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/WP_7_2.yaml)
 [![E2E Tests (Playwright)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/E2E.yaml/badge.svg)](https://github.com/Pink-Crab/Perique-Settings-Page/actions/workflows/E2E.yaml)
 [![codecov](https://codecov.io/gh/Pink-Crab/Perique-Settings-Page/graph/badge.svg?token=PLACEHOLDER_CODECOV_TOKEN)](https://codecov.io/gh/Pink-Crab/Perique-Settings-Page)
 [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/Pink-Crab/Perique-Settings-Page/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/Pink-Crab/Perique-Settings-Page/?branch=master)
@@ -29,14 +29,14 @@ Register the module in your Perique bootstrap:
 
 ```php
 use PinkCrab\Perique\Application\App_Factory;
-use PinkCrab\Perique_Admin_Menu\Module\Perique_Admin_Menu;
+use PinkCrab\Perique_Admin_Menu\Module\Admin_Menu;
 use PinkCrab\Form_Components\Module\Form_Components;
 use PinkCrab\Perique_Settings_Page\Registration\Settings_Page_Module;
 
 ( new App_Factory() )
     ->default_setup()
     ->module( Form_Components::class )
-    ->module( Perique_Admin_Menu::class )
+    ->module( Admin_Menu::class )
     ->module( Settings_Page_Module::class )
     ->boot();
 ```
@@ -107,6 +107,27 @@ class Acme_Settings_Page extends Settings_Page {
 ```
 
 Register the page through the Admin Menu module as normal. The settings object is resolved via the DI container, so you can type-hint dependencies on the constructor.
+
+### Registering inside an Abstract_Group
+
+A `Settings_Page` may live inside an [`Abstract_Group`](https://github.com/Pink-Crab/Perique_Admin_Menu/blob/master/docs/group.md) (`$primary_page` or `$pages`) without also being listed in `App::registration_classes()`. The module subscribes to admin-menu's `Hooks::GROUPS_PROCESSED` action and auto-wires the same DI rules (`shared` settings instance + `set_settings()` call rule) for every `Settings_Page` subclass it discovers inside a Group.
+
+```php
+use PinkCrab\Perique_Admin_Menu\Group\Abstract_Group;
+
+class Acme_Group extends Abstract_Group {
+    protected $group_title  = 'Acme';
+    protected $primary_page = Acme_Settings_Page::class;
+    protected $pages        = array( Acme_Settings_Page::class, Acme_Help_Page::class );
+}
+
+// In your plugin bootstrap — only the Group needs to be registered.
+$app->registration_classes( array( Acme_Group::class ) );
+```
+
+A page may appear in both `registration_classes()` AND inside a Group's `$pages` without registering twice — admin-menu's `Group_Page_Registry` (introduced in `pinkcrab/perique-admin-menu` 2.1.1) claims the page on the Group's behalf and the single-page registration path short-circuits.
+
+> Requires `pinkcrab/perique-admin-menu` 2.1.1 or later. Plain `Menu_Page` subclasses inside a Group are unaffected — only `Settings_Page` subclasses receive the auto-wiring.
 
 ****
 
@@ -515,11 +536,41 @@ Persistence is handled by an implementation of `Setting_Repository`. Four are bu
 
 Implement `Setting_Repository` for a custom backend (transients, custom tables, remote API, etc.).
 
+### Default binding & per-class overrides
+
+`Settings_Page_Module` binds `Setting_Repository` to `WP_Options_Settings_Repository` as the default in `pre_boot()`, so a settings class with no constructor override (the example at the top of this README) gets it auto-injected.
+
+Override per settings class via a DI `substitutions` rule — that wins over the default for that one class only:
+
+```php
+$container->addRule( My_Settings::class, array(
+    'substitutions' => array(
+        Setting_Repository::class => WP_Options_Individual_Repository::class,
+    ),
+) );
+```
+
+Decorator stacks compose naturally — substituting `WP_Site_Options_Decorator` for one settings class injects it with the default repo as its inner:
+
+```php
+$container->addRule( My_Multisite_Settings::class, array(
+    'substitutions' => array(
+        Setting_Repository::class => WP_Site_Options_Decorator::class,
+    ),
+) );
+```
+
+If a settings class needs a repository with required constructor args (e.g. `WP_Options_Named_Groups_Repository`), or a hand-built decorator chain, the alternative is to override the settings class's own `__construct()` and pass the built repo to `parent::__construct()`.
+
+> Re-binding `Setting_Repository` itself (`addRule( Setting_Repository::class, [...] )`) is **not** the override path — `pre_boot` runs after consumer DI rules, so an interface-level rebinding gets clobbered. Use per-class `substitutions` instead.
+
 ****
 
 ## Change Log
 
-* **2.1.0** — Full rewrite for Perique Framework 2.1. Rendering moved to [Form Components](https://github.com/Pink-Crab/Perique-Form-Components). New layout helpers (Section, Row, Grid, Stack, Divider, Notice). Six bundled themes. Pickers backed by a REST endpoint. Repeater with add / remove / drag-reorder. Full jQuery removal — everything runs on vanilla JS. 648+ unit and integration tests (100% coverage), 70+ Playwright end-to-end tests. Drops support for Perique Framework `< 2.1`.
+* **2.1.2** - `File_Helper::get_file_url()` now resolves paths under `WPMU_PLUGIN_DIR`, `WP_PLUGIN_DIR` and `WP_CONTENT_DIR` before `ABSPATH`, so `core.css`, `settings-page.js` and the theme stylesheets load when `wp-content` sits outside the WordPress core folder. Minimum PHP version is now 8.2. Tested against WP 6.9, 7.0, 7.1 & 7.2.
+* **2.1.1** — Default DI binding for `Setting_Repository` → `WP_Options_Settings_Repository` in `Settings_Page_Module::pre_boot()` (per-class `substitutions` remain the override path). Subscribes to `pinkcrab/perique-admin-menu` 2.1.1's `Hooks::GROUPS_PROCESSED` action so a `Settings_Page` declared only inside an `Abstract_Group`'s `$pages` is auto-wired with `set_settings()` and no longer renders the "Settings not initialised" fallback. Suppresses the WP 6.8 `wp_is_block_theme` notice in the test harness so integration boots stop crashing.
+* 2.1.0 — Full rewrite for Perique Framework 2.1. Rendering moved to [Form Components](https://github.com/Pink-Crab/Perique-Form-Components). New layout helpers (Section, Row, Grid, Stack, Divider, Notice). Six bundled themes. Pickers backed by a REST endpoint. Repeater with add / remove / drag-reorder. Full jQuery removal — everything runs on vanilla JS. 648+ unit and integration tests (100% coverage), 70+ Playwright end-to-end tests. Drops support for Perique Framework `< 2.1`.
 * 0.1.0 — Initial recreation of the legacy settings page module on top of `WP_Settings_API`.
 
 ## License
