@@ -16,9 +16,21 @@ declare( strict_types=1 );
 namespace PinkCrab\Perique_Settings_Page\Tests\Integration\Repository;
 
 use WP_UnitTestCase;
+use PinkCrab\Perique_Settings_Page\Setting\Setting_Repository;
+use PinkCrab\Perique_Settings_Page\Tests\Fixtures\Unchanged_Value_Tests;
 use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Options_Named_Groups_Repository;
 
 class Test_WP_Options_Named_Groups_Repository extends WP_UnitTestCase {
+
+	use Unchanged_Value_Tests;
+
+	protected function new_repository(): Setting_Repository {
+		return $this->build();
+	}
+
+	protected function unchanged_option_name(): string {
+		return 'myapp__default';
+	}
 
 	protected function build(): WP_Options_Named_Groups_Repository {
 		return new WP_Options_Named_Groups_Repository(

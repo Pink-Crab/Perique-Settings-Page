@@ -19,11 +19,23 @@ declare( strict_types=1 );
 namespace PinkCrab\Perique_Settings_Page\Tests\Integration\Repository;
 
 use WP_UnitTestCase;
+use PinkCrab\Perique_Settings_Page\Setting\Setting_Repository;
+use PinkCrab\Perique_Settings_Page\Tests\Fixtures\Unchanged_Value_Tests;
 use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Options_Settings_Repository;
 use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Options_Individual_Repository;
 use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Site_Options_Decorator;
 
 class Test_WP_Site_Options_Decorator extends WP_UnitTestCase {
+
+	use Unchanged_Value_Tests;
+
+	protected function new_repository(): Setting_Repository {
+		return $this->build();
+	}
+
+	protected function unchanged_option_name(): string {
+		return 'unchanged';
+	}
 
 	protected function build(): WP_Site_Options_Decorator {
 		return new WP_Site_Options_Decorator( new WP_Options_Settings_Repository() );
