@@ -25,6 +25,8 @@ use PinkCrab\Perique_Settings_Page\Setting\Setting_Repository;
 
 class WP_Site_Options_Decorator implements Setting_Repository {
 
+	use Unchanged_Value;
+
 	/**
 	 * The inner repository (used only for allow_grouped()).
 	 *
@@ -41,7 +43,8 @@ class WP_Site_Options_Decorator implements Setting_Repository {
 
 	/** @inheritDoc */
 	public function set( string $key, $data ): bool {
-		return \update_site_option( $key, $data );
+		return \update_site_option( $key, $data )
+			|| $this->is_unchanged( $key, $data, $this->get( $key ), $this->has( $key ) );
 	}
 
 	/** @inheritDoc */

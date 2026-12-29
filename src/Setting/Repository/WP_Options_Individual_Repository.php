@@ -19,6 +19,8 @@ use PinkCrab\Perique_Settings_Page\Setting\Setting_Repository;
 
 class WP_Options_Individual_Repository implements Setting_Repository {
 
+	use Unchanged_Value;
+
 	/**
 	 * Key prefix applied to all option names.
 	 *
@@ -45,7 +47,9 @@ class WP_Options_Individual_Repository implements Setting_Repository {
 
 	/** @inheritDoc */
 	public function set( string $key, $data ): bool {
-		return \update_option( $this->prefixed( $key ), $data, true );
+		$option = $this->prefixed( $key );
+		return \update_option( $option, $data, true )
+			|| $this->is_unchanged( $option, $data, $this->get( $key ), $this->has( $key ) );
 	}
 
 	/** @inheritDoc */

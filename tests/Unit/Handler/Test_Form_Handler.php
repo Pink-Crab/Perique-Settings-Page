@@ -17,9 +17,16 @@ namespace PinkCrab\Perique_Settings_Page\Tests\Unit\Handler;
 
 use WP_UnitTestCase;
 use PinkCrab\Perique_Settings_Page\Handler\Form_Handler;
+use PinkCrab\Perique_Settings_Page\Handler\Submission_Result;
 use PinkCrab\Perique_Settings_Page\Setting\Field\Text;
+use PinkCrab\Perique_Settings_Page\Setting\Field\Number;
+use PinkCrab\Perique_Settings_Page\Setting\Field\Checkbox;
 use PinkCrab\Perique_Settings_Page\Setting\Field\Repeater;
 use PinkCrab\Perique_Settings_Page\Setting\Field\Field_Group;
+use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Site_Options_Decorator;
+use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Options_Settings_Repository;
+use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Options_Individual_Repository;
+use PinkCrab\Perique_Settings_Page\Setting\Repository\WP_Options_Named_Groups_Repository;
 use PinkCrab\Perique_Settings_Page\Tests\Fixtures\Object_Setting_Repository;
 use PinkCrab\Perique_Settings_Page\Tests\Fixtures\Mock_Abstract_Settings;
 
@@ -231,6 +238,113 @@ class Test_Form_Handler extends WP_UnitTestCase {
 		$result = $handler->process();
 		$this->assertFalse( $result->is_success() );
 		$this->assertTrue( $result->has_field_errors() );
+		$this->assertArrayHasKey( 'name', $result->get_field_errors() );
+	}
+
+	/**
+	 * Every WordPress repository, and if the settings are saved as one group.
+	 *
+	 * @return array<string, array{0: callable, 1: bool}>
+	 */
+	public static function wp_repositories(): array {
+		return array(
+			'one option per setting' => array( static fn() => new WP_Options_Settings_Repository(), false ),
+			'one grouped option'     => array( static fn() => new WP_Options_Settings_Repository(), true ),
+			'individual options'     => array( static fn() => new WP_Options_Individual_Repository( 'pre_' ), false ),
+			'named groups'           => array(
+				static fn() => new WP_Options_Named_Groups_Repository( 'pre', array( 'main' => array( 'mock_settings_name', 'mock_settings_age' ) ) ),
+				false,
+			),
+			'site options'           => array( static fn() => new WP_Site_Options_Decorator( new WP_Options_Settings_Repository() ), false ),
+			'grouped site option'    => array( static fn() => new WP_Site_Options_Decorator( new WP_Options_Settings_Repository() ), true ),
+		);
+	}
+
+	/**
+	 * Submits a form of mixed fields, as a new request.
+	 *
+	 * @param callable             $repository Creates the repository.
+	 * @param array<string, mixed> $changes    Values which differ from the default submission.
+	 * @return Submission_Result
+	 */
+	protected function submit_mixed_form( callable $repository, array $changes = array() ): Submission_Result {
+		\wp_cache_flush();
+
+		// The 'enabled' checkbox is left out, as a browser does when it is not ticked.
+		$_POST = array_merge(
+			array(
+				'page'              => 'test-page',
+				'pc_settings_nonce' => wp_create_nonce( 'perique_settings_page_test-page' ),
+				'name'              => 'Glynn',
+				'age'               => '42',
+				'notes'             => '',
+				'address'           => array( 'city' => 'London' ),
+			),
+			$changes
+		);
+
+		$settings = Mock_Abstract_Settings::with_fields(
+			$repository(),
+			Text::new( 'name' ),
+			Number::new( 'age' ),
+			Text::new( 'notes' ),
+			Checkbox::new( 'enabled' ),
+			Checkbox::new( 'strict' )->set_sanitize( fn( $value ): bool => 'on' === $value ),
+			Field_Group::of( 'address', Text::new( 'city' ) )
+		);
+		$settings->refresh_settings();
+
+		return ( new Form_Handler( $settings, 'test-page' ) )->process();
+	}
+
+	/**
+	 * @testdox Submitting a form with nothing changed is successful.
+	 * @dataProvider wp_repositories
+	 */
+	public function test_unchanged_form_is_successful( callable $repository, bool $grouped ): void {
+		Mock_Abstract_Settings::$grouped = $grouped;
+
+		$this->assertTrue( $this->submit_mixed_form( $repository )->is_success(), 'First submission' );
+
+		$result = $this->submit_mixed_form( $repository );
+		$this->assertSame( array(), $result->get_field_errors() );
+		$this->assertTrue( $result->is_success() );
+	}
+
+	/**
+	 * @testdox Submitting a form with only one setting changed is successful and saves the change.
+	 * @dataProvider wp_repositories
+	 */
+	public function test_changing_one_setting_is_successful( callable $repository, bool $grouped ): void {
+		Mock_Abstract_Settings::$grouped = $grouped;
+		$this->submit_mixed_form( $repository );
+
+		$result = $this->submit_mixed_form( $repository, array( 'name' => 'Changed' ) );
+		$this->assertSame( array(), $result->get_field_errors() );
+		$this->assertTrue( $result->is_success() );
+
+		\wp_cache_flush();
+		$settings = Mock_Abstract_Settings::with_fields( $repository(), Text::new( 'name' ), Number::new( 'age' ) );
+		$settings->refresh_settings();
+		$this->assertSame( 'Changed', $settings->get( 'name' ) );
+		$this->assertEquals( 42, $settings->get( 'age' ) );
+	}
+
+	/**
+	 * @testdox A changed setting which can not be written to the database is reported as failed.
+	 * @dataProvider wp_repositories
+	 */
+	public function test_failed_database_write_is_reported( callable $repository, bool $grouped ): void {
+		Mock_Abstract_Settings::$grouped = $grouped;
+		$this->submit_mixed_form( $repository );
+
+		\add_filter(
+			'query',
+			static fn( $query ) => preg_match( '/^\s*(INSERT|UPDATE)\s/i', $query ) ? '' : $query
+		);
+
+		$result = $this->submit_mixed_form( $repository, array( 'name' => 'Changed' ) );
+		$this->assertFalse( $result->is_success() );
 		$this->assertArrayHasKey( 'name', $result->get_field_errors() );
 	}
 
