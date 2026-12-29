@@ -22,6 +22,8 @@ use PinkCrab\Perique_Settings_Page\Setting\Setting_Repository;
 
 class WP_Options_Named_Groups_Repository implements Setting_Repository {
 
+	use Unchanged_Value;
+
 	/**
 	 * Prefix applied to all option names.
 	 *
@@ -100,7 +102,10 @@ class WP_Options_Named_Groups_Repository implements Setting_Repository {
 	 */
 	protected function save_group( string $group, array $data ): bool {
 		$this->cache[ $group ] = $data;
-		return \update_option( $this->option_name( $group ), $data, true );
+		$option = $this->option_name( $group );
+		// Compared with the option itself, as the cache already holds the new data.
+		return \update_option( $option, $data, true )
+			|| $this->is_unchanged( $option, $data, \get_option( $option ), \get_option( $option, $this ) !== $this );
 	}
 
 	/** @inheritDoc */

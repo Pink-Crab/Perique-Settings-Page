@@ -28,6 +28,8 @@ use PinkCrab\Perique_Settings_Page\Setting\Setting_Repository;
 
 class WP_Options_Settings_Repository implements Setting_Repository {
 
+	use Unchanged_Value;
+
 	/**
 	 * Sets an option to the options table
 	 *
@@ -36,7 +38,8 @@ class WP_Options_Settings_Repository implements Setting_Repository {
 	 * @return bool
 	 */
 	public function set( string $key, $data ): bool {
-		return \update_option( $key, $data, true );
+		return \update_option( $key, $data, true )
+			|| $this->is_unchanged( $key, $data, $this->get( $key ), $this->has( $key ) );
 	}
 
 	/**
